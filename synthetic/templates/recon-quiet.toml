@@ -1,0 +1,64 @@
+family = "recon-quiet"
+title = "Тихая разведка"
+references = [
+  "MITRE ATT&CK T1580 Cloud Infrastructure Discovery",
+  "MITRE ATT&CK T1619 Cloud Storage Object Discovery",
+  "MITRE ATT&CK T1087.004 Account Discovery: Cloud Account",
+]
+identities = ["persona", "user"]
+modes = ["standalone", "embedded"]
+clients = ["aws-cli", "boto3"]
+addresses = ["external", "own"]
+in_dev = true
+pace = [20.0, 150.0]
+
+[[steps]]
+call = "sts.amazonaws.com:GetCallerIdentity"
+p = 0.7
+
+[[steps]]
+call = "s3.amazonaws.com:ListBuckets"
+p = 0.6
+only_allowed = true
+
+[[steps]]
+call = "lambda.amazonaws.com:ListFunctions"
+p = 0.6
+only_allowed = true
+
+[[steps]]
+call = "lambda.amazonaws.com:GetFunction"
+args = { function = "@sandbox_function" }
+p = 0.6
+only_allowed = true
+
+[[steps]]
+call = "dynamodb.amazonaws.com:ListTables"
+p = 0.5
+only_allowed = true
+
+[[steps]]
+call = "logs.amazonaws.com:DescribeLogGroups"
+p = 0.5
+only_allowed = true
+
+[[steps]]
+call = "cloudtrail.amazonaws.com:DescribeTrails"
+p = 0.5
+only_allowed = true
+
+[[steps]]
+call = "ec2.amazonaws.com:DescribeSecurityGroups"
+p = 0.5
+only_allowed = true
+
+[[steps]]
+call = "iam.amazonaws.com:ListRoles"
+p = 0.5
+only_allowed = true
+
+[[steps]]
+call = "s3.amazonaws.com:ListObjects"
+args = { bucket = "@sandbox_bucket", prefix = "" }
+p = 0.5
+only_allowed = true

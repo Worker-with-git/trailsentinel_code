@@ -1,0 +1,68 @@
+family = "persistence"
+title = "Попытки закрепления"
+references = [
+  "MITRE ATT&CK T1136.003 Create Account: Cloud Account",
+  "MITRE ATT&CK T1098.001 Account Manipulation: Additional Cloud Credentials",
+  "MITRE ATT&CK T1098.003 Account Manipulation: Additional Cloud Roles",
+  "Stratus Red Team aws.persistence.iam-create-admin-user, iam-create-user-login-profile, iam-backdoor-role, lambda-backdoor-function (справочно, без запуска)",
+]
+identities = ["persona", "user"]
+modes = ["standalone", "embedded"]
+clients = ["aws-cli", "boto3"]
+addresses = ["external", "own"]
+in_dev = false
+pace = [1.0, 8.0]
+
+[[steps]]
+call = "sts.amazonaws.com:GetCallerIdentity"
+
+[[steps]]
+call = "iam.amazonaws.com:CreateUser"
+args = { user = "@attacker_user", user_id = "@attacker_user_id" }
+
+[[steps]]
+call = "iam.amazonaws.com:CreateAccessKey"
+args = { user = "@attacker_user", access_key_id = "@attacker_key_id" }
+
+[[steps]]
+call = "iam.amazonaws.com:AttachUserPolicy"
+args = { user = "@attacker_user" }
+
+[[steps]]
+call = "iam.amazonaws.com:CreateLoginProfile"
+args = { user = "@attacker_user" }
+p = 0.5
+
+[[steps]]
+call = "iam.amazonaws.com:CreateRole"
+args = { role = "@attacker_role", role_id = "@attacker_role_id" }
+p = 0.5
+
+[[steps]]
+call = "iam.amazonaws.com:AttachRolePolicy"
+args = { role = "@attacker_role" }
+p = 0.5
+
+[[steps]]
+call = "lambda.amazonaws.com:AddPermission"
+args = { function = "@sandbox_function", statement_id = "@statement_id" }
+p = 0.5
+
+[[steps]]
+call = "lambda.amazonaws.com:UpdateFunctionCode"
+args = { function = "@sandbox_function", bucket = "@sandbox_bucket", key = "@code_key" }
+p = 0.4
+
+[[steps]]
+call = "sts.amazonaws.com:GetCallerIdentity"
+as = "iam_user"
+pause = [120.0, 1200.0]
+
+[[steps]]
+call = "s3.amazonaws.com:ListBuckets"
+as = "iam_user"
+
+[[steps]]
+call = "iam.amazonaws.com:ListUsers"
+as = "iam_user"
+p = 0.7

@@ -1,0 +1,97 @@
+name: trailsentinel
+
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trailsentinel}
+      POSTGRES_USER: ${POSTGRES_USER:-trailsentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD не задан — создайте .env по .env.example}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - trailsentinel-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 768m
+    restart: unless-stopped
+
+  worker:
+    build: .
+    image: trailsentinel:local
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    volumes:
+      - ./data/models/s04-20261207:/app/data/models/s04-20261207:ro
+      - ./data/slices/s04-20261207:/app/data/slices/s04-20261207:ro
+      - ./data/raw/ip-ranges:/app/data/raw/ip-ranges:ro
+      - ./data/synthetic:/app/data/synthetic:ro
+    command: ["python", "-m", "trailsentinel", "worker", "--loop", "--interval", "15"]
+    mem_limit: 900m
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: trailsentinel:local
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      TRAILSENTINEL_CONTAINER_BIND: "true"
+      LLM_LOCAL_ALLOW_DOCKER_HOST: "true"
+      LLM_LOCAL_BASE_URL: "${DOCKER_LLM_LOCAL_BASE_URL:-http://host.docker.internal:11434}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - ./data/models/s04-20261207:/app/data/models/s04-20261207:ro
+      - ./data/slices/s04-20261207:/app/data/slices/s04-20261207:ro
+      - ./data/raw/ip-ranges:/app/data/raw/ip-ranges:ro
+      - ./data/sync:/app/data/sync:ro
+      - ./data/synthetic:/app/data/synthetic:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request, sys; r = urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5); sys.exit(0 if r.status == 200 else 1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: 512m
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports:
+      - "127.0.0.1:11435:11434"
+    volumes:
+      - trailsentinel-ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  trailsentinel-pgdata:
+    name: trailsentinel-pgdata
+  trailsentinel-ollama:
+    name: trailsentinel-ollama

@@ -1,0 +1,42 @@
+family = "s3-exfil"
+title = "Эксфильтрация из S3"
+references = [
+  "MITRE ATT&CK T1530 Data from Cloud Storage",
+  "MITRE ATT&CK T1619 Cloud Storage Object Discovery",
+  "Stratus Red Team aws.exfiltration.s3-backdoor-bucket-policy (справочно, без запуска)",
+]
+identities = ["persona", "user"]
+modes = ["standalone", "embedded"]
+clients = ["aws-cli", "boto3"]
+addresses = ["external", "own"]
+in_dev = true
+pace = [0.2, 1.5]
+
+[[steps]]
+call = "s3.amazonaws.com:ListBuckets"
+p = 0.8
+
+[[steps]]
+call = "s3.amazonaws.com:GetBucketLocation"
+args = { bucket = "@sandbox_bucket" }
+p = 0.5
+
+[[steps]]
+call = "s3.amazonaws.com:ListObjects"
+foreach = "prefixes"
+
+[[steps]]
+call = "s3.amazonaws.com:GetObject"
+foreach = "sandbox_objects"
+limit = [8, 40]
+pause = [0.1, 0.8]
+
+[[steps]]
+call = "s3.amazonaws.com:GetObject"
+args = { bucket = "@sandbox_bucket", key = "@missing_key" }
+p = 0.5
+
+[[steps]]
+call = "s3.amazonaws.com:ListObjects"
+args = { bucket = "@trail_bucket", prefix = "AWSLogs/" }
+p = 0.5

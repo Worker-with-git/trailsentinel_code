@@ -1,0 +1,89 @@
+family = "recon-noisy"
+title = "Шумная разведка"
+references = [
+  "MITRE ATT&CK T1580 Cloud Infrastructure Discovery",
+  "MITRE ATT&CK T1526 Cloud Service Discovery",
+  "MITRE ATT&CK T1087.004 Account Discovery: Cloud Account",
+  "MITRE ATT&CK T1069.003 Permission Groups Discovery: Cloud Groups",
+]
+identities = ["persona", "user"]
+modes = ["standalone", "embedded"]
+clients = ["aws-cli", "boto3"]
+addresses = ["external", "own"]
+in_dev = true
+pace = [0.3, 2.0]
+
+[[steps]]
+call = "sts.amazonaws.com:GetCallerIdentity"
+
+[[steps]]
+call = "iam.amazonaws.com:ListUsers"
+
+[[steps]]
+call = "iam.amazonaws.com:ListRoles"
+
+[[steps]]
+call = "iam.amazonaws.com:ListPolicies"
+
+[[steps]]
+call = "iam.amazonaws.com:GetAccountAuthorizationDetails"
+p = 0.7
+
+[[steps]]
+call = "iam.amazonaws.com:GetAccountSummary"
+p = 0.6
+
+[[steps]]
+call = "iam.amazonaws.com:ListAttachedRolePolicies"
+foreach = "project_roles"
+limit = [2, 5]
+
+[[steps]]
+call = "s3.amazonaws.com:ListBuckets"
+
+[[steps]]
+call = "s3.amazonaws.com:GetBucketPolicy"
+foreach = "buckets"
+
+[[steps]]
+call = "s3.amazonaws.com:GetBucketAcl"
+foreach = "buckets"
+p = 0.7
+
+[[steps]]
+call = "ec2.amazonaws.com:DescribeRegions"
+
+[[steps]]
+call = "ec2.amazonaws.com:DescribeInstances"
+regions = ["us-east-2", "us-east-1", "us-west-2", "eu-west-1", "ap-northeast-1"]
+
+[[steps]]
+call = "ec2.amazonaws.com:DescribeSecurityGroups"
+regions = ["us-east-2", "us-east-1", "us-west-2"]
+
+[[steps]]
+call = "lambda.amazonaws.com:ListFunctions"
+regions = ["us-east-2", "us-east-1", "us-west-2"]
+
+[[steps]]
+call = "dynamodb.amazonaws.com:ListTables"
+
+[[steps]]
+call = "ssm.amazonaws.com:DescribeParameters"
+
+[[steps]]
+call = "secretsmanager.amazonaws.com:ListSecrets"
+
+[[steps]]
+call = "kms.amazonaws.com:ListKeys"
+p = 0.7
+
+[[steps]]
+call = "cloudtrail.amazonaws.com:DescribeTrails"
+
+[[steps]]
+call = "cloudtrail.amazonaws.com:GetTrailStatus"
+args = { trail = "@trail" }
+
+[[steps]]
+call = "logs.amazonaws.com:DescribeLogGroups"

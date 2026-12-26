@@ -1,0 +1,48 @@
+family = "cryptomining-dryrun"
+title = "Криптомайнинг (DryRun)"
+references = [
+  "MITRE ATT&CK T1496.001 Resource Hijacking: Compute Hijacking",
+  "MITRE ATT&CK T1578.002 Modify Cloud Compute Infrastructure: Create Cloud Instance",
+  "Stratus Red Team aws.execution.ec2-launch-unusual-instances (справочно, без запуска)",
+]
+identities = ["persona", "user"]
+modes = ["standalone", "embedded"]
+clients = ["aws-cli", "boto3"]
+addresses = ["external", "own"]
+in_dev = false
+pace = [0.5, 3.0]
+
+[[steps]]
+call = "sts.amazonaws.com:GetCallerIdentity"
+p = 0.8
+
+[[steps]]
+call = "ec2.amazonaws.com:DescribeRegions"
+
+[[steps]]
+call = "ec2.amazonaws.com:DescribeImages"
+regions = ["us-east-2", "us-east-1", "us-west-2"]
+p = 0.7
+
+[[steps]]
+call = "ec2.amazonaws.com:DescribeInstanceTypes"
+args = { instance_types = ["p3.2xlarge", "g4dn.xlarge", "c5.4xlarge"] }
+p = 0.5
+
+[[steps]]
+call = "ec2.amazonaws.com:CreateKeyPair"
+args = { key_name = "@key_name" }
+dry_run = true
+p = 0.5
+
+[[steps]]
+call = "ec2.amazonaws.com:RunInstances"
+items = [
+  { instance_type = "p3.2xlarge", image_id = "@ami", count = 4 },
+  { instance_type = "g4dn.xlarge", image_id = "@ami", count = 8 },
+  { instance_type = "c5.4xlarge", image_id = "@ami", count = 10 },
+  { instance_type = "c6i.8xlarge", image_id = "@ami", count = 6 },
+]
+regions = ["us-east-2", "us-east-1", "us-west-2", "eu-west-1"]
+limit = [3, 8]
+dry_run = true
